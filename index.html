@@ -1,0 +1,849 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Voz en Español — TTS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --black: #0d0d0d;
+  --white: #f5f0e8;
+  --yellow: #ffe135;
+  --pink: #ff4d9e;
+  --blue: #1a6fff;
+  --green: #00c96b;
+  --orange: #ff6b2b;
+  --red: #ff2d2d;
+  --border: 3px solid var(--black);
+  --shadow: 5px 5px 0 var(--black);
+  --shadow-sm: 3px 3px 0 var(--black);
+  --radius: 0px;
+}
+
+body {
+  background: var(--yellow);
+  color: var(--black);
+  font-family: 'Archivo', sans-serif;
+  font-size: 15px;
+  min-height: 100vh;
+  padding: 32px 20px 80px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.app {
+  width: 100%;
+  max-width: 700px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* HEADER */
+.header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.header-title {
+  font-family: 'Archivo Black', sans-serif;
+  font-size: 48px;
+  line-height: 1;
+  color: var(--black);
+  letter-spacing: -2px;
+}
+.header-title span { color: var(--pink); }
+.header-badge {
+  background: var(--black);
+  color: var(--yellow);
+  font-family: 'Archivo Black', sans-serif;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 6px 12px;
+  border: var(--border);
+}
+
+/* STATUS */
+.status-box {
+  border: var(--border);
+  background: var(--white);
+  box-shadow: var(--shadow);
+  padding: 14px 18px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-family: 'Archivo Black', sans-serif;
+  font-size: 13px;
+  transition: background 0.2s;
+}
+.status-box.loading { background: #fff9c4; }
+.status-box.ready   { background: #c8ffdf; }
+.status-box.error   { background: #ffd4d4; }
+.status-box.working { background: #ffd4a0; }
+
+.status-dot {
+  width: 14px; height: 14px;
+  border: 2px solid var(--black);
+  border-radius: 50%;
+  background: #ccc;
+  flex-shrink: 0;
+}
+.status-box.loading .status-dot { background: var(--yellow); animation: blink 0.8s ease-in-out infinite; }
+.status-box.ready   .status-dot { background: var(--green); }
+.status-box.error   .status-dot { background: var(--red); }
+.status-box.working .status-dot { background: var(--orange); animation: blink 0.5s ease-in-out infinite; }
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.2} }
+
+.status-text { flex: 1; color: var(--black); }
+.status-pct { font-size: 12px; color: #555; }
+
+/* PROGRESS */
+.progress-track {
+  border: var(--border);
+  background: var(--white);
+  height: 20px;
+  display: none;
+  overflow: hidden;
+}
+.progress-track.visible { display: block; }
+.progress-fill {
+  height: 100%;
+  background: repeating-linear-gradient(
+    45deg,
+    var(--black),
+    var(--black) 6px,
+    var(--orange) 6px,
+    var(--orange) 12px
+  );
+  width: 0%;
+  transition: width 0.25s;
+}
+
+/* CARDS */
+.card {
+  border: var(--border);
+  background: var(--white);
+  box-shadow: var(--shadow);
+}
+.card-header {
+  background: var(--black);
+  color: var(--yellow);
+  font-family: 'Archivo Black', sans-serif;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  padding: 8px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* TEXTAREA */
+textarea {
+  width: 100%;
+  background: var(--white);
+  border: none;
+  border-top: var(--border);
+  outline: none;
+  color: var(--black);
+  font-family: 'Archivo', sans-serif;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.7;
+  padding: 16px;
+  resize: vertical;
+  min-height: 180px;
+}
+textarea:focus { background: #fffef5; }
+textarea::placeholder { color: #888; }
+
+.card-footer {
+  border-top: var(--border);
+  padding: 10px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #ece7df;
+}
+.char-count { font-size: 12px; color: #666; font-family: 'Archivo', sans-serif; }
+
+/* FILE UPLOAD ZONE */
+.upload-zone {
+  border: 3px dashed var(--black);
+  background: #fffbf0;
+  padding: 20px;
+  text-align: center;
+  cursor: pointer;
+  transition: background 0.15s;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.upload-zone:hover, .upload-zone.dragover { background: #fff7d0; }
+.upload-icon {
+  font-size: 32px;
+  line-height: 1;
+}
+.upload-label {
+  font-family: 'Archivo Black', sans-serif;
+  font-size: 14px;
+}
+.upload-sub { font-size: 12px; color: #777; }
+.upload-filename {
+  display: none;
+  background: var(--green);
+  border: 2px solid var(--black);
+  padding: 4px 12px;
+  font-family: 'Archivo Black', sans-serif;
+  font-size: 12px;
+  margin-top: 4px;
+  box-shadow: var(--shadow-sm);
+}
+.upload-filename.visible { display: inline-block; }
+#fileInput { display: none; }
+
+/* BUTTONS */
+.btn-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.btn {
+  font-family: 'Archivo Black', sans-serif;
+  font-size: 14px;
+  padding: 13px 24px;
+  border: var(--border);
+  cursor: pointer;
+  transition: transform 0.08s, box-shadow 0.08s;
+  box-shadow: var(--shadow);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+.btn:active:not(:disabled) { transform: translate(3px,3px); box-shadow: 2px 2px 0 var(--black); }
+.btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; box-shadow: var(--shadow); }
+
+.btn-primary { background: var(--pink); color: var(--white); }
+.btn-primary:not(:disabled):hover { background: #e6008a; }
+
+.btn-secondary { background: var(--blue); color: var(--white); }
+.btn-secondary:not(:disabled):hover { background: #0050e0; }
+
+.btn-ghost { background: var(--white); color: var(--black); }
+.btn-ghost:not(:disabled):hover { background: #ece7df; }
+
+/* SPINNER inside btn */
+.spin-circle {
+  width: 16px; height: 16px;
+  border: 3px solid rgba(255,255,255,0.4);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: spin 0.6s linear infinite;
+  display: none;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.btn.working .spin-circle { display: block; }
+.btn.working .btn-lbl { opacity: 0.6; }
+
+/* AUDIO SECTION */
+.audio-section {
+  display: none;
+  flex-direction: column;
+  gap: 16px;
+}
+.audio-section.visible { display: flex; }
+
+/* WAVEFORM */
+.waveform-card {
+  border: var(--border);
+  background: var(--black);
+  box-shadow: var(--shadow);
+  padding: 20px 20px 14px;
+}
+.waveform-top {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+.waveform-title { font-family: 'Archivo Black', sans-serif; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--yellow); }
+.waveform-dur { font-size: 12px; color: var(--green); font-family: 'Archivo Black', sans-serif; }
+canvas#waveform { width: 100%; height: 72px; display: block; }
+
+/* PLAYER */
+.player-card {
+  border: var(--border);
+  background: var(--white);
+  box-shadow: var(--shadow);
+  padding: 16px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.play-btn {
+  width: 52px; height: 52px;
+  border-radius: 50%;
+  border: var(--border);
+  background: var(--pink);
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.08s, box-shadow 0.08s;
+}
+.play-btn:hover { background: #e6008a; }
+.play-btn:active { transform: translate(2px,2px); box-shadow: 1px 1px 0 var(--black); }
+.play-btn svg { fill: var(--white); }
+
+.scrub-wrap { flex: 1; display: flex; flex-direction: column; gap: 8px; }
+
+input[type=range].scrubber {
+  width: 100%;
+  appearance: none; -webkit-appearance: none;
+  height: 6px;
+  background: var(--black);
+  border: 2px solid var(--black);
+  outline: none;
+  cursor: pointer;
+}
+input[type=range].scrubber::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 20px; height: 20px;
+  background: var(--pink);
+  border: 2px solid var(--black);
+  cursor: pointer;
+  box-shadow: 2px 2px 0 var(--black);
+}
+input[type=range].scrubber::-webkit-slider-runnable-track { background: var(--black); }
+
+.time-row { display: flex; justify-content: space-between; font-size: 12px; font-family: 'Archivo Black', sans-serif; }
+.time-cur { color: var(--pink); }
+.time-tot { color: #555; }
+
+.dl-btn {
+  background: var(--green);
+  border: var(--border);
+  font-family: 'Archivo Black', sans-serif;
+  font-size: 12px;
+  padding: 10px 16px;
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+  display: flex; align-items: center; gap: 6px;
+  transition: transform 0.08s, box-shadow 0.08s;
+  white-space: nowrap;
+  text-transform: uppercase;
+}
+.dl-btn:hover { background: #00b560; }
+.dl-btn:active { transform: translate(2px,2px); box-shadow: 1px 1px 0 var(--black); }
+
+/* FOOTER */
+.footer-note {
+  font-size: 11px;
+  color: #555;
+  text-align: center;
+  margin-top: 8px;
+  line-height: 1.8;
+}
+.footer-note a { color: var(--black); font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- HEADER -->
+  <div class="header">
+    <div class="header-title">VOZ<span>ES</span></div>
+    <div class="header-badge">Texto → Audio</div>
+  </div>
+
+  <!-- STATUS -->
+  <div class="status-box" id="statusBox">
+    <div class="status-dot"></div>
+    <div class="status-text" id="statusText">Cargando el motor de voz…</div>
+    <div class="status-pct" id="statusPct"></div>
+  </div>
+
+  <!-- PROGRESS BAR -->
+  <div class="progress-track" id="progTrack">
+    <div class="progress-fill" id="progFill"></div>
+  </div>
+
+  <!-- INPUT CARD -->
+  <div class="card">
+    <div class="card-header">
+      <span>✍️ Escribe o pega tu texto</span>
+    </div>
+    <textarea id="inputText" placeholder="Escribe aquí el texto que quieres convertir en voz…">El sintetizador de voz funciona completamente en tu navegador, sin enviar datos a ningún servidor.</textarea>
+    <div class="card-footer">
+      <div class="char-count"><span id="charCount">0</span> caracteres</div>
+    </div>
+  </div>
+
+  <!-- FILE UPLOAD CARD -->
+  <div class="card">
+    <div class="card-header">
+      <span>📎 O sube un documento (PDF o Word)</span>
+    </div>
+    <div class="upload-zone" id="uploadZone">
+      <div class="upload-icon">📄</div>
+      <div class="upload-label">Haz clic o arrastra un archivo aquí</div>
+      <div class="upload-sub">Formatos aceptados: .pdf, .docx</div>
+      <div class="upload-filename" id="uploadFilename"></div>
+    </div>
+    <input type="file" id="fileInput" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document">
+  </div>
+
+  <!-- BUTTONS -->
+  <div class="btn-row">
+    <button class="btn btn-primary" id="generateBtn" disabled>
+      <div class="spin-circle"></div>
+      <span class="btn-lbl">🎙 Generar voz</span>
+    </button>
+    <button class="btn btn-ghost" id="clearBtn">🗑 Limpiar</button>
+  </div>
+
+  <!-- AUDIO OUTPUT -->
+  <div class="audio-section" id="audioSection">
+    <div class="waveform-card">
+      <div class="waveform-top">
+        <span class="waveform-title">Forma de onda</span>
+        <span class="waveform-dur" id="waveformDur"></span>
+      </div>
+      <canvas id="waveform"></canvas>
+    </div>
+
+    <div class="player-card">
+      <button class="play-btn" id="playBtn" title="Reproducir / Pausar">
+        <svg id="playIcon" width="16" height="18" viewBox="0 0 14 16"><path d="M0 0 L14 8 L0 16 Z"/></svg>
+        <svg id="pauseIcon" width="16" height="18" viewBox="0 0 14 16" style="display:none"><rect x="0" y="0" width="4" height="16"/><rect x="9" y="0" width="4" height="16"/></svg>
+      </button>
+      <div class="scrub-wrap">
+        <input type="range" class="scrubber" id="scrubber" min="0" max="100" value="0" step="0.1">
+        <div class="time-row">
+          <span class="time-cur" id="timeCur">0:00</span>
+          <span class="time-tot" id="timeTot">0:00</span>
+        </div>
+      </div>
+      <button class="dl-btn" id="dlBtn">⬇ MP3</button>
+    </div>
+  </div>
+
+  <div class="footer-note">
+    Funciona 100% en tu navegador · Sin conexión a servidores · Motor: <a href="https://huggingface.co/facebook/mms-tts-spa" target="_blank">MMS-TTS español</a>
+  </div>
+</div>
+
+<!-- External libs -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.4.168/pdf.min.mjs" type="module"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/lamejs/1.2.1/lame.min.js"></script>
+
+<script type="module">
+/* ── PDF.js global setup ── */
+import * as PDFJS from 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.4.168/pdf.min.mjs';
+PDFJS.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.4.168/pdf.worker.min.mjs';
+
+/* ── DOM refs ── */
+const statusBox = document.getElementById('statusBox');
+const statusText = document.getElementById('statusText');
+const statusPct  = document.getElementById('statusPct');
+const progTrack  = document.getElementById('progTrack');
+const progFill   = document.getElementById('progFill');
+const generateBtn= document.getElementById('generateBtn');
+const clearBtn   = document.getElementById('clearBtn');
+const inputText  = document.getElementById('inputText');
+const charCount  = document.getElementById('charCount');
+const audioSection= document.getElementById('audioSection');
+const playBtn    = document.getElementById('playBtn');
+const playIcon   = document.getElementById('playIcon');
+const pauseIcon  = document.getElementById('pauseIcon');
+const scrubber   = document.getElementById('scrubber');
+const timeCur    = document.getElementById('timeCur');
+const timeTot    = document.getElementById('timeTot');
+const dlBtn      = document.getElementById('dlBtn');
+const waveformCanvas = document.getElementById('waveform');
+const waveformDur= document.getElementById('waveformDur');
+const uploadZone = document.getElementById('uploadZone');
+const fileInput  = document.getElementById('fileInput');
+const uploadFilename = document.getElementById('uploadFilename');
+
+/* ── State ── */
+let worker = null;
+let modelReady = false;
+let audioCtx = null;
+let audioBuffer = null;
+let sourceNode = null;
+let isPlaying = false;
+let startTime = 0;
+let pauseOffset = 0;
+let rafId = null;
+let currentMp3Blob = null;
+
+/* ── Helpers ── */
+function fmt(s) {
+  const m = Math.floor(s / 60);
+  return `${m}:${Math.floor(s % 60).toString().padStart(2,'0')}`;
+}
+
+function setStatus(type, msg, pct) {
+  statusBox.className = 'status-box ' + (type || '');
+  statusText.textContent = msg;
+  statusPct.textContent = pct || '';
+}
+
+function setProgress(pct, visible) {
+  progTrack.classList.toggle('visible', visible);
+  progFill.style.width = pct + '%';
+}
+
+/* ── Web Worker for TTS ── */
+const workerCode = `
+import { pipeline, env } from 'https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2';
+env.allowLocalModels = false;
+
+let synthesizer = null;
+
+self.onmessage = async (e) => {
+  const { type, text, chunks } = e.data;
+
+  if (type === 'load') {
+    try {
+      self.postMessage({ type: 'status', msg: 'loading' });
+      synthesizer = await pipeline('text-to-speech', 'Xenova/mms-tts-spa', {
+        progress_callback: (p) => {
+          if (p.status === 'downloading' || p.status === 'progress') {
+            const pct = p.progress ? Math.round(p.progress) : 0;
+            const mb  = p.loaded  ? (p.loaded / 1e6).toFixed(1) : '?';
+            self.postMessage({ type: 'progress', pct, mb, file: p.file || '' });
+          }
+        }
+      });
+      self.postMessage({ type: 'ready' });
+    } catch(err) {
+      self.postMessage({ type: 'error', msg: err.message });
+    }
+  }
+
+  if (type === 'synthesize') {
+    try {
+      // Sintetiza chunk a chunk y reporta progreso real
+      const results = [];
+      for (let i = 0; i < chunks.length; i++) {
+        self.postMessage({ type: 'synth_progress', current: i + 1, total: chunks.length });
+        const out = await synthesizer(chunks[i], { speaker_id: 0 });
+        results.push({ audio: out.audio, sampleRate: out.sampling_rate });
+      }
+      // Concatenar todos los buffers de audio
+      const sampleRate = results[0].sampleRate;
+      const totalLen = results.reduce((acc, r) => acc + r.audio.length, 0);
+      const merged = new Float32Array(totalLen);
+      let offset = 0;
+      for (const r of results) {
+        merged.set(r.audio, offset);
+        offset += r.audio.length;
+      }
+      self.postMessage({ type: 'encoding' });
+      self.postMessage({ type: 'result', audio: merged, sampleRate }, [merged.buffer]);
+    } catch(err) {
+      self.postMessage({ type: 'error', msg: err.message });
+    }
+  }
+};
+`;
+
+function startWorker() {
+  const blob = new Blob([workerCode], { type: 'application/javascript' });
+  worker = new Worker(URL.createObjectURL(blob), { type: 'module' });
+
+  worker.onmessage = (e) => {
+    const d = e.data;
+    if (d.type === 'status') {
+      setStatus('loading', 'Descargando motor de voz (solo la primera vez)…');
+    }
+    if (d.type === 'progress') {
+      setStatus('loading', `Descargando… ${d.file}`, `${d.mb} MB · ${d.pct}%`);
+      setProgress(d.pct * 0.9, true);
+    }
+    if (d.type === 'ready') {
+      modelReady = true;
+      generateBtn.disabled = false;
+      setStatus('ready', '¡Listo! Escribe tu texto y pulsa "Generar voz"');
+      setProgress(0, false);
+    }
+    if (d.type === 'synth_progress') {
+      // Progreso real: síntesis ocupa el 0–85% de la barra
+      const pct = Math.round((d.current / d.total) * 85);
+      setProgress(pct, true);
+      setStatus('working', `Sintetizando frase ${d.current} de ${d.total}…`);
+    }
+    if (d.type === 'encoding') {
+      // MP3 encoding ocupa el tramo 85–100%
+      setProgress(90, true);
+      setStatus('working', 'Convirtiendo a MP3…');
+    }
+    if (d.type === 'result') {
+      onAudioResult(d.audio, d.sampleRate);
+    }
+    if (d.type === 'error') {
+      setStatus('error', 'Error: ' + d.msg);
+      setProgress(0, false);
+      generateBtn.classList.remove('working');
+      generateBtn.disabled = false;
+      clearBtn.disabled = false;
+    }
+  };
+
+  worker.postMessage({ type: 'load' });
+}
+
+startWorker();
+
+/* ── Char counter ── */
+function updateCount() { charCount.textContent = inputText.value.length; }
+inputText.addEventListener('input', updateCount);
+updateCount();
+
+/* ── Clear ── */
+clearBtn.addEventListener('click', () => {
+  inputText.value = '';
+  updateCount();
+  audioSection.classList.remove('visible');
+  uploadFilename.classList.remove('visible');
+  uploadFilename.textContent = '';
+  fileInput.value = '';
+});
+
+/* ── File upload ── */
+uploadZone.addEventListener('click', () => fileInput.click());
+uploadZone.addEventListener('dragover', (e) => { e.preventDefault(); uploadZone.classList.add('dragover'); });
+uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('dragover'));
+uploadZone.addEventListener('drop', (e) => {
+  e.preventDefault();
+  uploadZone.classList.remove('dragover');
+  const file = e.dataTransfer.files[0];
+  if (file) handleFile(file);
+});
+fileInput.addEventListener('change', () => {
+  if (fileInput.files[0]) handleFile(fileInput.files[0]);
+});
+
+async function handleFile(file) {
+  const name = file.name.toLowerCase();
+  uploadFilename.textContent = '⏳ Leyendo…';
+  uploadFilename.classList.add('visible');
+  try {
+    let text = '';
+    if (name.endsWith('.docx')) {
+      const ab = await file.arrayBuffer();
+      const result = await mammoth.extractRawText({ arrayBuffer: ab });
+      text = result.value.trim();
+    } else if (name.endsWith('.pdf')) {
+      const ab = await file.arrayBuffer();
+      const pdf = await PDFJS.getDocument({ data: ab }).promise;
+      const parts = [];
+      for (let i = 1; i <= pdf.numPages; i++) {
+        const page = await pdf.getPage(i);
+        const content = await page.getTextContent();
+        parts.push(content.items.map(it => it.str).join(' '));
+      }
+      text = parts.join('\n\n').trim();
+    } else {
+      uploadFilename.textContent = '❌ Formato no válido';
+      return;
+    }
+    if (text) {
+      inputText.value = text.slice(0, 5000);
+      updateCount();
+      uploadFilename.textContent = '✅ ' + file.name;
+    } else {
+      uploadFilename.textContent = '⚠️ No se encontró texto';
+    }
+  } catch(err) {
+    uploadFilename.textContent = '❌ Error al leer el archivo';
+    console.error(err);
+  }
+}
+
+/* ── Generate ── */
+generateBtn.addEventListener('click', () => {
+  const text = inputText.value.trim();
+  if (!text || !modelReady) return;
+
+  // Dividir en frases por punto, exclamación, interrogación o salto de línea
+  // Máx ~200 caracteres por chunk para que el modelo no se atasque
+  const rawChunks = text
+    .split(/(?<=[.!?])\s+|\n+/)
+    .map(s => s.trim())
+    .filter(Boolean);
+
+  // Si alguna frase es muy larga, subdividir por comas o a los 200 chars
+  const chunks = [];
+  for (const c of rawChunks) {
+    if (c.length <= 200) {
+      chunks.push(c);
+    } else {
+      // Intentar partir por coma
+      const sub = c.split(/,\s*/);
+      let acc = '';
+      for (const s of sub) {
+        if ((acc + s).length > 200 && acc) { chunks.push(acc.trim()); acc = s + ', '; }
+        else acc += s + ', ';
+      }
+      if (acc.trim()) chunks.push(acc.trim());
+    }
+  }
+
+  generateBtn.classList.add('working');
+  generateBtn.disabled = true;
+  clearBtn.disabled = true;
+  audioSection.classList.remove('visible');
+  setStatus('working', `Preparando ${chunks.length} fragmento(s)…`);
+  setProgress(0, true);
+
+  worker.postMessage({ type: 'synthesize', chunks });
+});
+
+/* ── Audio result ── */
+async function onAudioResult(audio, sampleRate) {
+  clearInterval(generateBtn._fakeTimer);
+  setProgress(100, true);
+  setTimeout(() => setProgress(0, false), 700);
+
+  audioCtx = new AudioContext({ sampleRate });
+  audioBuffer = audioCtx.createBuffer(1, audio.length, sampleRate);
+  audioBuffer.copyToChannel(audio, 0);
+
+  currentMp3Blob = encodeToMp3(audio, sampleRate);
+
+  drawWaveform(audio);
+  const dur = audioBuffer.duration;
+  timeTot.textContent = fmt(dur);
+  waveformDur.textContent = fmt(dur);
+  pauseOffset = 0;
+
+  audioSection.classList.add('visible');
+  setStatus('ready', '¡Audio listo! Pulsa play para escuchar 🎧');
+
+  generateBtn.classList.remove('working');
+  generateBtn.disabled = false;
+  clearBtn.disabled = false;
+}
+
+/* ── MP3 encoding with lamejs ── */
+function encodeToMp3(samples, sampleRate) {
+  const mp3enc = new lamejs.Mp3Encoder(1, sampleRate, 128);
+  const blockSize = 1152;
+  const int16 = new Int16Array(samples.length);
+  for (let i = 0; i < samples.length; i++) {
+    int16[i] = Math.max(-32768, Math.min(32767, samples[i] * 32767));
+  }
+  const chunks = [];
+  for (let i = 0; i < int16.length; i += blockSize) {
+    const chunk = int16.subarray(i, i + blockSize);
+    const mp3buf = mp3enc.encodeBuffer(chunk);
+    if (mp3buf.length > 0) chunks.push(new Uint8Array(mp3buf));
+  }
+  const end = mp3enc.flush();
+  if (end.length > 0) chunks.push(new Uint8Array(end));
+  return new Blob(chunks, { type: 'audio/mpeg' });
+}
+
+/* ── Playback ── */
+function stopPlayback() {
+  if (sourceNode) { try { sourceNode.stop(); } catch(e){} sourceNode = null; }
+  if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+  isPlaying = false;
+  playIcon.style.display = '';
+  pauseIcon.style.display = 'none';
+}
+
+function startPlayback(offset) {
+  if (!audioBuffer) return;
+  stopPlayback();
+  sourceNode = audioCtx.createBufferSource();
+  sourceNode.buffer = audioBuffer;
+  sourceNode.connect(audioCtx.destination);
+  sourceNode.start(0, offset);
+  startTime = audioCtx.currentTime - offset;
+  isPlaying = true;
+  playIcon.style.display = 'none';
+  pauseIcon.style.display = '';
+  sourceNode.onended = () => {
+    if (isPlaying) { pauseOffset = 0; stopPlayback(); scrubber.value = 0; timeCur.textContent = fmt(0); }
+  };
+  function tick() {
+    if (!isPlaying) return;
+    const cur = audioCtx.currentTime - startTime;
+    const dur = audioBuffer.duration;
+    scrubber.value = Math.min((cur / dur) * 100, 100);
+    timeCur.textContent = fmt(Math.min(cur, dur));
+    rafId = requestAnimationFrame(tick);
+  }
+  tick();
+}
+
+playBtn.addEventListener('click', () => {
+  if (!audioBuffer) return;
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  if (isPlaying) { pauseOffset = audioCtx.currentTime - startTime; stopPlayback(); }
+  else startPlayback(pauseOffset);
+});
+
+scrubber.addEventListener('input', () => {
+  if (!audioBuffer) return;
+  pauseOffset = (scrubber.value / 100) * audioBuffer.duration;
+  timeCur.textContent = fmt(pauseOffset);
+  if (isPlaying) startPlayback(pauseOffset);
+});
+
+/* ── Download MP3 ── */
+dlBtn.addEventListener('click', () => {
+  if (!currentMp3Blob) return;
+  const url = URL.createObjectURL(currentMp3Blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'vozes_output.mp3'; a.click();
+  URL.revokeObjectURL(url);
+});
+
+/* ── Waveform ── */
+function drawWaveform(samples) {
+  const canvas = waveformCanvas;
+  const dpr = window.devicePixelRatio || 1;
+  const W = canvas.offsetWidth || 660;
+  const H = 72;
+  canvas.width  = W * dpr;
+  canvas.height = H * dpr;
+  const ctx = canvas.getContext('2d');
+  ctx.scale(dpr, dpr);
+
+  const bars = 180;
+  const step = Math.floor(samples.length / bars);
+  ctx.fillStyle = '#ffe135';
+
+  for (let i = 0; i < bars; i++) {
+    let mx = 0;
+    for (let j = 0; j < step; j++) {
+      const v = Math.abs(samples[i * step + j] || 0);
+      if (v > mx) mx = v;
+    }
+    const barH = Math.max(3, mx * H * 0.9);
+    const x = (i / bars) * W;
+    const bw = Math.max(2, W / bars - 2);
+    ctx.globalAlpha = 0.4 + mx * 0.6;
+    ctx.fillRect(x, (H - barH) / 2, bw, barH);
+  }
+  ctx.globalAlpha = 1;
+}
+</script>
+</body>
+</html>
